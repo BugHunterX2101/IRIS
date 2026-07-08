@@ -250,11 +250,62 @@ function CameraFeed({
   )
 }
 
+// ── Candidate state banner ───────────────────────────────────────────────────
+function CandidateStateBanner() {
+  const { state } = useIRIS()
+  const { candidateState, nameMismatchWarning, missingInfoWarnings, ambiguityReport } = state
+
+  const banners: { condition: boolean; color: string; icon: string; text: string }[] = [
+    {
+      condition: candidateState === 'BOOTSTRAPPING',
+      color: '#8c909f', icon: 'hourglass_top',
+      text: 'BOOTSTRAPPING — collecting initial participant signals...',
+    },
+    {
+      condition: candidateState === 'AMBIGUOUS' || ambiguityReport.active,
+      color: '#ffb95f', icon: 'help',
+      text: `AMBIGUOUS — participants ${ambiguityReport.participant1Id} and ${ambiguityReport.participant2Id} within ${ambiguityReport.delta.toFixed(1)}% confidence. ${ambiguityReport.resolutionStrategy}`,
+    },
+    {
+      condition: !!nameMismatchWarning,
+      color: '#ffb4ab', icon: 'person_alert',
+      text: `NAME MISMATCH — ${nameMismatchWarning}`,
+    },
+    {
+      condition: missingInfoWarnings.length > 0 && candidateState === 'MISSING_INFO',
+      color: '#ffb95f', icon: 'info',
+      text: `MISSING INFORMATION — ${missingInfoWarnings[0]}`,
+    },
+  ]
+
+  const active = banners.find((b) => b.condition)
+  if (!active) return null
+
+  return (
+    <motion.div
+      key={active.text.slice(0, 30)}
+      initial={{ opacity: 0, y: -6 }}
+      animate={{ opacity: 1, y: 0 }}
+      exit={{ opacity: 0, y: -6 }}
+      className="mx-4 mt-3 flex items-start gap-2 px-3 py-2 rounded border text-[12px] font-mono shrink-0"
+      style={{
+        borderColor: `${active.color}40`,
+        backgroundColor: `${active.color}0d`,
+        color: active.color,
+      }}
+    >
+      <span className="material-symbols-outlined text-[16px] mt-0.5 shrink-0">{active.icon}</span>
+      <span className="leading-snug">{active.text}</span>
+    </motion.div>
+  )
+}
+
 // ── Main export ───────────────────────────────────────────────────────────────
 export function LiveStream() {
   const { state } = useIRIS()
   const prevTranscript = useRef(state.transcript)
   const newestId = state.transcript[0]?.id
+  const topCandidate = state.participants.find((p) => p.isCandidate)
 
   return (
     <div className="flex flex-col md:flex-row h-full w-full overflow-hidden">
@@ -286,6 +337,11 @@ export function LiveStream() {
             <span className="w-2 h-2 rounded-full bg-[#ffb4ab] iris-pulse" />
           </div>
         </motion.div>
+
+        {/* State banner */}
+        <AnimatePresence>
+          <CandidateStateBanner />
+        </AnimatePresence>
 
         {/* Video grid */}
         <div className="flex-1 p-4 grid grid-cols-2 gap-4 overflow-y-auto">
@@ -361,14 +417,25 @@ export function LiveStream() {
           animate={{ opacity: 1, x: 0 }}
           transition={{ duration: 0.5 }}
         >
-          <h2 className="font-semibold text-[15px] text-[#e2e2e6] mb-4 tracking-wide">BEHAVIORAL INFERENCE</h2>
-          <div className="flex items-center justify-between">
+          <div className="flex items-center justify-between mb-1">
+            <h2 className="font-semibold text-[15px] text-[#e2e2e6] tracking-wide">BEHAVIORAL INFERENCE</h2>
+            {/* Req 1: show which participant is currently leading */}
+            {topCandidate && (
+              <span className="font-mono text-[10px] text-[#adc6ff] bg-[#adc6ff]/10 px-2 py-0.5 rounded border border-[#adc6ff]/20">
+                {topCandidate.id}: {topCandidate.displayName}
+              </span>
+            )}
+          </div>
+          <div className="flex items-center justify-between mt-3">
             <div>
               <div className="font-mono text-[10px] tracking-[0.1em] uppercase text-[#8c909f] mb-1">
                 GLOBAL CONFIDENCE
               </div>
               <div className="font-bold text-[36px] leading-none text-[#ffb95f] lr-pulse tabular-nums">
                 <AnimatedNumber value={state.globalConfidence} decimals={0} suffix="%" />
+              </div>
+              <div className="font-mono text-[9px] text-[#8c909f] mt-1 uppercase tracking-wider">
+                {state.candidateState.replace('_', ' ')}
               </div>
             </div>
             {/* 3D Neural Globe replacing flat SVG ring */}

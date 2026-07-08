@@ -27,7 +27,7 @@ const screenTransition = {
   initial:  { opacity: 0, y: 10, filter: 'blur(4px)' },
   animate:  { opacity: 1, y: 0,  filter: 'blur(0px)' },
   exit:     { opacity: 0, y: -6, filter: 'blur(3px)' },
-  transition: { duration: 0.28, ease: [0.4, 0, 0.2, 1] },
+  transition: { duration: 0.28, ease: [0.4, 0, 0.2, 1] as [number, number, number, number] },
 }
 
 function TopBar() {
@@ -65,20 +65,34 @@ function TopBar() {
 
       {/* Right metrics */}
       <div className="flex items-center gap-3 md:gap-6">
-        {/* Candidate status pill */}
-        <motion.div
-          className="hidden sm:flex items-center gap-2 px-3 py-1 border border-[#adc6ff]/30 rounded bg-[#adc6ff]/5"
-          animate={{ borderColor: ['rgba(173,198,255,0.3)', 'rgba(173,198,255,0.6)', 'rgba(173,198,255,0.3)'] }}
-          transition={{ duration: 2.5, repeat: Infinity }}
-        >
-          <motion.span
-            className="w-2 h-2 rounded-full bg-[#adc6ff]"
-            animate={{ scale: [1, 1.4, 1], opacity: [1, 0.4, 1] }}
-            transition={{ duration: 1.5, repeat: Infinity }}
-            style={{ boxShadow: '0 0 6px rgba(173,198,255,0.5)' }}
-          />
-          <span className="font-mono text-[11px] text-[#adc6ff]">P-03 ACTIVE / CONFIRMED</span>
-        </motion.div>
+        {/* Candidate status pill — derived from live identification engine */}
+        {(() => {
+          const topCandidate = state.participants.find((p) => p.isCandidate)
+          const cs = state.candidateState
+          const pillColor = cs === 'CONFIRMED'     ? '#adc6ff' :
+                            cs === 'AMBIGUOUS'     ? '#ffb95f' :
+                            cs === 'NAME_MISMATCH' ? '#ffb4ab' : '#8c909f'
+          const label = topCandidate
+            ? `${topCandidate.id}: ${topCandidate.displayName} / ${cs.replace('_', ' ')}`
+            : cs.replace('_', ' ')
+          return (
+            <motion.div
+              key={cs}
+              className="hidden sm:flex items-center gap-2 px-3 py-1 border rounded"
+              style={{ borderColor: `${pillColor}40`, backgroundColor: `${pillColor}08` }}
+              animate={{ borderColor: [`${pillColor}40`, `${pillColor}80`, `${pillColor}40`] }}
+              transition={{ duration: 2.5, repeat: Infinity }}
+            >
+              <motion.span
+                className="w-2 h-2 rounded-full"
+                style={{ backgroundColor: pillColor, boxShadow: `0 0 6px ${pillColor}80` }}
+                animate={{ scale: [1, 1.4, 1], opacity: [1, 0.4, 1] }}
+                transition={{ duration: 1.5, repeat: Infinity }}
+              />
+              <span className="font-mono text-[11px]" style={{ color: pillColor }}>{label}</span>
+            </motion.div>
+          )
+        })()}
 
         {/* Global confidence */}
         <div className="hidden md:flex flex-col items-end">

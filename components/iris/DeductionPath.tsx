@@ -188,7 +188,7 @@ export function DeductionPath() {
           Auditable timeline of signal convergence for the current candidate. Displays Likelihood Ratio (LR)
           contributions across Tier 1, 2, and 3 vectors leading to high-confidence identity resolution.
         </p>
-        <div className="flex items-center gap-3 mt-4">
+          <div className="flex items-center gap-3 mt-4 flex-wrap">
           <motion.div
             className="flex items-center gap-2 px-2 py-1 bg-[#adc6ff]/10 border border-[#adc6ff]/30 rounded"
             animate={{ borderColor: ['rgba(173,198,255,0.3)', 'rgba(173,198,255,0.7)', 'rgba(173,198,255,0.3)'] }}
@@ -199,9 +199,26 @@ export function DeductionPath() {
               CONFIDENCE: <AnimatedNumber value={state.resolutionConfidence} decimals={1} suffix="%" />
             </span>
           </motion.div>
-          <div className="flex items-center px-2 py-1 bg-[#282a2d] border border-[#424754] rounded">
-            <span className="font-mono text-[11px] text-[#8c909f]">STATUS: RESOLVED</span>
-          </div>
+          {/* Req 1/2/3/4/5: dynamic status derived from engine */}
+          <motion.div
+            key={state.candidateState}
+            className="flex items-center px-2 py-1 rounded border font-mono text-[11px]"
+            initial={{ opacity: 0, scale: 0.9 }}
+            animate={{ opacity: 1, scale: 1 }}
+            style={{
+              borderColor: state.candidateState === 'CONFIRMED'     ? 'rgba(173,198,255,0.4)' :
+                           state.candidateState === 'AMBIGUOUS'     ? 'rgba(255,185,95,0.4)'  :
+                           state.candidateState === 'NAME_MISMATCH' ? 'rgba(255,180,171,0.4)' :
+                           'rgba(66,71,84,1)',
+              color:       state.candidateState === 'CONFIRMED'     ? '#adc6ff' :
+                           state.candidateState === 'AMBIGUOUS'     ? '#ffb95f' :
+                           state.candidateState === 'NAME_MISMATCH' ? '#ffb4ab' :
+                           '#8c909f',
+              backgroundColor: state.candidateState === 'CONFIRMED' ? 'rgba(173,198,255,0.06)' : 'transparent',
+            }}
+          >
+            STATUS: {state.candidateState.replace('_', ' ')}
+          </motion.div>
         </div>
       </motion.div>
 

@@ -217,7 +217,7 @@ export function EvidenceBoard() {
             <div className="flex-1 flex flex-col justify-between min-w-0">
               <div>
                 <h2 className="text-[22px] font-bold text-[#e2e2e6] leading-tight mb-1 truncate">
-                  {candidate.label}
+                  {candidate.displayName}
                 </h2>
                 <p className="font-mono text-[11px] text-[#8c909f] mb-4">
                   MAC: 00:1A:2B:3C:4D:5E | IP: 192.168.1.104
@@ -319,6 +319,100 @@ export function EvidenceBoard() {
           </motion.div>
         </div>
 
+        {/* Req 5: Ambiguity report */}
+        {state.ambiguityReport.active && (
+          <motion.div
+            className="col-span-12 flex items-start gap-3 px-4 py-3 rounded border border-[#ffb95f]/30 bg-[#ffb95f]/05 relative z-10"
+            initial={{ opacity: 0, y: -8 }}
+            animate={{ opacity: 1, y: 0 }}
+          >
+            <span className="material-symbols-outlined text-[#ffb95f] text-[20px] mt-0.5 shrink-0">warning</span>
+            <div>
+              <div className="font-mono text-[10px] tracking-[0.1em] uppercase text-[#ffb95f] mb-0.5">
+                AMBIGUOUS IDENTIFICATION
+              </div>
+              <p className="text-[12px] text-[#e2e2e6]">
+                {state.ambiguityReport.participant1Id} and {state.ambiguityReport.participant2Id} are within{' '}
+                <strong>{state.ambiguityReport.delta.toFixed(1)}%</strong> confidence.{' '}
+                {state.ambiguityReport.resolutionStrategy}
+              </p>
+            </div>
+          </motion.div>
+        )}
+
+        {/* Req 6: Identification rationale (full signal breakdown) */}
+        {state.identificationRationale.length > 0 && (
+          <motion.div
+            className="col-span-12 bg-[#1e2023] border border-[#424754] rounded-lg p-4 relative z-10"
+            initial={{ opacity: 0, y: 12 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ delay: 0.15 }}
+          >
+            <h4 className="font-mono text-[10px] tracking-[0.1em] uppercase text-[#8c909f] border-b border-[#424754] pb-2 mb-3 flex items-center gap-2">
+              <span className="material-symbols-outlined text-[14px]">psychology</span>
+              IDENTIFICATION RATIONALE — WHY THIS CANDIDATE?
+            </h4>
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
+              {state.identificationRationale.map((sig, i) => {
+                const isPositive = sig.lrContribution >= 0
+                const color = sig.tier === 1 ? '#adc6ff' : sig.tier === 2 ? '#ffb95f' : '#adc6ff'
+                return (
+                  <motion.div
+                    key={sig.label}
+                    className="bg-[#282a2d] border border-[#424754] rounded p-3"
+                    initial={{ opacity: 0, x: -8 }}
+                    animate={{ opacity: 1, x: 0 }}
+                    transition={{ delay: i * 0.05 }}
+                    whileHover={{ borderColor: `${color}60`, scale: 1.01 }}
+                  >
+                    <div className="flex items-start justify-between gap-2 mb-1.5">
+                      <span className="font-mono text-[10px] tracking-[0.06em] uppercase text-[#e2e2e6]">{sig.label}</span>
+                      <span
+                        className="font-mono text-[11px] font-bold shrink-0"
+                        style={{ color: isPositive ? color : '#ffb4ab' }}
+                      >
+                        {isPositive ? '+' : ''}{sig.lrContribution.toFixed(1)} LR
+                      </span>
+                    </div>
+                    <div className="font-mono text-[9px] text-[#8c909f] mb-2 uppercase tracking-wider">
+                      Source: {sig.source}
+                    </div>
+                    <p className="text-[11px] text-[#8c909f] leading-relaxed">{sig.detail}</p>
+                    <BeliefBar
+                      value={Math.min(100, Math.abs(sig.lrContribution / 8 * 100))}
+                      color={isPositive ? color : '#ffb4ab'}
+                      delay={i * 0.05}
+                    />
+                  </motion.div>
+                )
+              })}
+            </div>
+          </motion.div>
+        )}
+
+        {/* Req 3 & 4: warnings row */}
+        {(state.nameMismatchWarning || state.missingInfoWarnings.length > 0) && (
+          <motion.div
+            className="col-span-12 grid grid-cols-1 md:grid-cols-2 gap-3 relative z-10"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            transition={{ delay: 0.2 }}
+          >
+            {state.nameMismatchWarning && (
+              <div className="flex items-start gap-2 px-3 py-2 rounded border border-[#ffb4ab]/30 bg-[#ffb4ab]/05 font-mono text-[11px] text-[#ffb4ab]">
+                <span className="material-symbols-outlined text-[15px] mt-0.5 shrink-0">person_alert</span>
+                <span>{state.nameMismatchWarning}</span>
+              </div>
+            )}
+            {state.missingInfoWarnings.map((w, i) => (
+              <div key={i} className="flex items-start gap-2 px-3 py-2 rounded border border-[#ffb95f]/30 bg-[#ffb95f]/05 font-mono text-[11px] text-[#ffb95f]">
+                <span className="material-symbols-outlined text-[15px] mt-0.5 shrink-0">info</span>
+                <span>{w}</span>
+              </div>
+            ))}
+          </motion.div>
+        )}
+
         {/* Alternative hypotheses */}
         <div className="col-span-12">
           <h3 className="font-mono text-[9px] tracking-[0.1em] uppercase text-[#8c909f] mb-3">
@@ -353,7 +447,7 @@ export function EvidenceBoard() {
                   </div>
                   <h4 className="font-semibold text-[13px] mb-1 relative z-10"
                     style={{ color: p.rejected ? '#8c909f' : '#e2e2e6' }}>
-                    {p.label}
+                    {p.displayName}
                   </h4>
                   {p.rejected ? (
                     <p className="font-mono text-[10px] text-[#8c909f] uppercase tracking-[0.06em] relative z-10">
