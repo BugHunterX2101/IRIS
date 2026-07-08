@@ -1,12 +1,20 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import { useIRIS } from '@/lib/iris-context'
 import { AnomalyType, TranscriptEntry } from '@/lib/iris-simulation'
 import { cn } from '@/lib/utils'
 import { NeuralGlobe } from './NeuralGlobe'
 import { AnimatedNumber } from './AnimatedNumber'
+
+// ── Client-only timestamp wrapper (fixes SSR ↔ client hydration mismatch) ────
+function ClientTimestamp({ value }: { value: string }) {
+  const [mounted, setMounted] = useState(false)
+  useEffect(() => { setMounted(true) }, [])
+  if (!mounted) return null
+  return <span className="font-mono text-[10px] text-[#8c909f]">{value}</span>
+}
 
 // ── Anomaly badge ─────────────────────────────────────────────────────────────
 function AnomalyBadge({ type }: { type: AnomalyType }) {
@@ -61,13 +69,13 @@ function TranscriptCard({ entry, isNew }: { entry: TranscriptEntry; isNew: boole
       {hasAnomaly && (
         <div className="flex items-center justify-between mb-2">
           <AnomalyBadge type={entry.anomaly} />
-          <span className="font-mono text-[10px] text-[#8c909f]">{entry.timestamp}</span>
+          <ClientTimestamp value={entry.timestamp} />
         </div>
       )}
       {!hasAnomaly && (
         <div className="flex items-center justify-between mb-1">
           <span className="font-mono text-[11px] text-[#c2c6d6]">{entry.speaker}</span>
-          <span className="font-mono text-[10px] text-[#8c909f]">{entry.timestamp}</span>
+          <ClientTimestamp value={entry.timestamp} />
         </div>
       )}
       <p className="text-[13px] text-[#e2e2e6] leading-relaxed">

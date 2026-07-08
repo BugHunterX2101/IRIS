@@ -1,5 +1,3 @@
-'use client'
-
 // ─── IRIS Real-Time Simulation Engine ────────────────────────────────────────
 // Models a live candidate identification engine over a multi-participant meeting.
 // Satisfaction of all 6 challenge requirements:
@@ -450,11 +448,12 @@ export function createInitialState(): IRISState {
       {
         id: 'e-0', speaker: 'INTV-01',
         text: '"Good morning. Please introduce yourself for the record."',
-        timestamp: formatTimestamp(30000), anomaly: 'NONE',
+        // Static placeholder — avoids SSR ↔ client hydration mismatch (timestamp is dynamic)
+        timestamp: '00:00:00', anomaly: 'NONE',
       },
     ],
     ingestionLogs: [
-      { id: 'l-0', level: 'INFO', message: 'IRIS v2.4 engine online. Awaiting participant signals...', timestamp: formatTimestamp() },
+      { id: 'l-0', level: 'INFO', message: 'IRIS v2.4 engine online. Awaiting participant signals...', timestamp: '00:00:00' },
     ],
     bpm: 74,
     bodyTemp: 36.8,

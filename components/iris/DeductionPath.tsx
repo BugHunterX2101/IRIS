@@ -134,6 +134,7 @@ function LRCounter({ value }: { value: number }) {
           fill="none" stroke="#adc6ff" strokeWidth="3"
           strokeDasharray="264"
           strokeLinecap="round"
+          initial={{ strokeDashoffset: 264 }}
           animate={{ strokeDashoffset: 264 - (value / 30) * 264 }}
           transition={{ duration: 1, ease: 'easeOut' }}
         />
