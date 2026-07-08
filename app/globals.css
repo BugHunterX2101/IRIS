@@ -1,0 +1,136 @@
+@import 'tailwindcss';
+@import 'tw-animate-css';
+
+@custom-variant dark (&:is(.dark *));
+
+@theme inline {
+  /* IRIS "Obsidian Protocol" Design Tokens */
+  --color-background: #111316;
+  --color-surface: #111316;
+  --color-surface-dim: #111316;
+  --color-surface-bright: #37393d;
+  --color-surface-container-lowest: #0c0e11;
+  --color-surface-container-low: #1a1c1f;
+  --color-surface-container: #1e2023;
+  --color-surface-container-high: #282a2d;
+  --color-surface-container-highest: #333538;
+  --color-on-surface: #e2e2e6;
+  --color-on-surface-variant: #c2c6d6;
+  --color-outline: #8c909f;
+  --color-outline-variant: #424754;
+  --color-primary: #adc6ff;
+  --color-on-primary: #002e6a;
+  --color-primary-container: #4d8eff;
+  --color-primary-fixed: #d8e2ff;
+  --color-secondary: #c4c6ce;
+  --color-tertiary: #ffb95f;
+  --color-error: #ffb4ab;
+  --color-on-error: #690005;
+  --color-status-blue: #adc6ff;
+  --color-status-amber: #ffb95f;
+  --color-status-red: #ffb4ab;
+  --color-iris-border: #2d333d;
+  
+  --font-sans: var(--font-inter), 'Inter', sans-serif;
+  --font-mono: var(--font-jetbrains-mono), 'JetBrains Mono', monospace;
+
+  --radius-sm: 0.125rem;
+  --radius-md: 0.25rem;
+  --radius-lg: 0.5rem;
+  --radius-xl: 0.75rem;
+  --radius: 0.25rem;
+
+  /* Keep shadcn compat tokens */
+  --color-border: #424754;
+  --color-input: #424754;
+  --color-ring: #adc6ff;
+  --color-foreground: #e2e2e6;
+  --color-card: #1e2023;
+  --color-card-foreground: #e2e2e6;
+  --color-muted: #1e2023;
+  --color-muted-foreground: #c2c6d6;
+  --color-accent: #282a2d;
+  --color-accent-foreground: #e2e2e6;
+  --color-destructive: #ffb4ab;
+  --color-popover: #1e2023;
+  --color-popover-foreground: #e2e2e6;
+  --color-primary-foreground: #002e6a;
+  --color-secondary-foreground: #e2e2e6;
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+
+  body {
+    background-color: #111316;
+    color: #e2e2e6;
+    font-family: 'Inter', sans-serif;
+  }
+
+  /* Custom noir scrollbar */
+  ::-webkit-scrollbar {
+    width: 4px;
+    height: 4px;
+  }
+  ::-webkit-scrollbar-track {
+    background: #111316;
+  }
+  ::-webkit-scrollbar-thumb {
+    background: #424754;
+    border-radius: 2px;
+  }
+  ::-webkit-scrollbar-thumb:hover {
+    background: #adc6ff;
+  }
+}
+
+/* IRIS Glow utilities */
+.glow-blue {
+  box-shadow: 0 0 8px rgba(173, 198, 255, 0.2);
+}
+.glow-blue-strong {
+  box-shadow: 0 0 12px rgba(173, 198, 255, 0.35);
+}
+.glow-amber {
+  box-shadow: 0 0 8px rgba(255, 185, 95, 0.2);
+}
+.glow-red {
+  box-shadow: 0 0 8px rgba(255, 180, 171, 0.2);
+}
+
+/* Evidence grid background */
+.grid-bg {
+  background-image:
+    linear-gradient(to right, rgba(45, 51, 61, 0.18) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(45, 51, 61, 0.18) 1px, transparent 1px);
+  background-size: 24px 24px;
+}
+
+/* Table row hover accent */
+.table-row-hover:hover {
+  background-color: rgba(255, 255, 255, 0.025);
+  border-left-color: #adc6ff !important;
+}
+
+/* Animate shimmer for loading bars */
+@keyframes shimmer {
+  0% { background-position: -200% 0; }
+  100% { background-position: 200% 0; }
+}
+
+.shimmer {
+  background: linear-gradient(90deg, #282a2d 25%, #333538 50%, #282a2d 75%);
+  background-size: 200% 100%;
+  animation: shimmer 1.5s infinite;
+}
+
+/* Pulse dot */
+@keyframes iris-pulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.3; }
+}
+.iris-pulse {
+  animation: iris-pulse 1.5s ease-in-out infinite;
+}
