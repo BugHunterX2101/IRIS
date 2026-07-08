@@ -1,51 +1,62 @@
 'use client'
 
+import { useEffect, useRef, useState } from 'react'
+import { motion, AnimatePresence } from 'framer-motion'
 import { useIRIS } from '@/lib/iris-context'
 import { AnomalyType, TranscriptEntry } from '@/lib/iris-simulation'
 import { cn } from '@/lib/utils'
+import { NeuralGlobe } from './NeuralGlobe'
+import { AnimatedNumber } from './AnimatedNumber'
 
+// ── Anomaly badge ─────────────────────────────────────────────────────────────
 function AnomalyBadge({ type }: { type: AnomalyType }) {
-  if (type === 'CONTRADICTION') {
-    return (
-      <span className="inline-block font-mono text-[10px] tracking-[0.1em] uppercase px-2 py-0.5 rounded bg-[#ffb4ab]/10 border border-[#ffb4ab]/30 text-[#ffb4ab]">
-        CONTRADICTION DETECTED
-      </span>
-    )
+  const variants = {
+    CONTRADICTION:     { bg: 'bg-[#ffb4ab]/10', border: 'border-[#ffb4ab]/40', text: 'text-[#ffb4ab]', label: 'CONTRADICTION DETECTED' },
+    EVASION:           { bg: 'bg-[#ffb95f]/10', border: 'border-[#ffb95f]/40', text: 'text-[#ffb95f]', label: 'EVASION DETECTED' },
+    TECHNICAL_CROSS_REF: { bg: 'bg-[#adc6ff]/10', border: 'border-[#adc6ff]/40', text: 'text-[#adc6ff]', label: 'TECHNICAL CROSS-REF' },
+    NONE: null,
   }
-  if (type === 'EVASION') {
-    return (
-      <span className="inline-block font-mono text-[10px] tracking-[0.1em] uppercase px-2 py-0.5 rounded bg-[#ffb95f]/10 border border-[#ffb95f]/30 text-[#ffb95f]">
-        EVASION DETECTED
-      </span>
-    )
-  }
-  if (type === 'TECHNICAL_CROSS_REF') {
-    return (
-      <span className="inline-block font-mono text-[10px] tracking-[0.1em] uppercase px-2 py-0.5 rounded bg-[#adc6ff]/10 border border-[#adc6ff]/30 text-[#adc6ff]">
-        TECHNICAL CROSS-REF
-      </span>
-    )
-  }
-  return null
+  const v = variants[type]
+  if (!v) return null
+  return (
+    <motion.span
+      initial={{ scale: 0.8, opacity: 0 }}
+      animate={{ scale: 1, opacity: 1 }}
+      className={cn(
+        'inline-block font-mono text-[10px] tracking-[0.1em] uppercase px-2 py-0.5 rounded border',
+        v.bg, v.border, v.text
+      )}
+    >
+      {v.label}
+    </motion.span>
+  )
 }
 
-function TranscriptCard({ entry }: { entry: TranscriptEntry }) {
+// ── Transcript card ────────────────────────────────────────────────────────────
+function TranscriptCard({ entry, isNew }: { entry: TranscriptEntry; isNew: boolean }) {
   const hasAnomaly = entry.anomaly !== 'NONE'
   const borderColor =
-    entry.anomaly === 'CONTRADICTION'
-      ? 'border-l-[#ffb4ab]'
-      : entry.anomaly === 'EVASION'
-        ? 'border-l-[#ffb95f]'
-        : entry.anomaly === 'TECHNICAL_CROSS_REF'
-          ? 'border-l-[#adc6ff]'
-          : 'border-l-transparent'
+    entry.anomaly === 'CONTRADICTION' ? 'border-l-[#ffb4ab]' :
+    entry.anomaly === 'EVASION'       ? 'border-l-[#ffb95f]' :
+    entry.anomaly === 'TECHNICAL_CROSS_REF' ? 'border-l-[#adc6ff]' :
+    'border-l-transparent'
 
   return (
-    <div
+    <motion.div
+      layout
+      initial={isNew ? { opacity: 0, y: -16, scale: 0.97 } : false}
+      animate={{ opacity: 1, y: 0, scale: 1 }}
+      exit={{ opacity: 0, y: 10, scale: 0.96 }}
+      transition={{ duration: 0.35, ease: [0.34, 1.56, 0.64, 1] }}
       className={cn(
-        'bg-[#1a1c1f] border border-[#424754] rounded p-3 relative border-l-2',
+        'bg-[#1a1c1f] border border-[#424754] rounded p-3 relative border-l-2 holo',
         hasAnomaly ? borderColor : 'border-l-transparent'
       )}
+      style={hasAnomaly ? {
+        boxShadow: entry.anomaly === 'CONTRADICTION' ? '0 0 8px rgba(255,180,171,0.12)' :
+                   entry.anomaly === 'EVASION'       ? '0 0 8px rgba(255,185,95,0.12)' :
+                   '0 0 8px rgba(173,198,255,0.12)',
+      } : undefined}
     >
       {hasAnomaly && (
         <div className="flex items-center justify-between mb-2">
@@ -65,8 +76,7 @@ function TranscriptCard({ entry }: { entry: TranscriptEntry }) {
       </p>
       {entry.anomalyNote && (
         <p className="mt-2 font-mono text-[11px] text-[#ffb4ab] flex items-center gap-1">
-          <span>⚠</span>
-          <span>{entry.anomalyNote}</span>
+          <span>⚠</span><span>{entry.anomalyNote}</span>
         </p>
       )}
       {entry.crossRef && (
@@ -78,67 +88,196 @@ function TranscriptCard({ entry }: { entry: TranscriptEntry }) {
       {(entry.microExpression || entry.vocalTension) && (
         <div className="mt-2 flex gap-2 flex-wrap">
           {entry.microExpression && (
-            <span className="font-mono text-[10px] tracking-[0.08em] px-2 py-0.5 border border-[#424754] rounded text-[#c2c6d6]">
+            <motion.span
+              initial={{ opacity: 0, x: -8 }}
+              animate={{ opacity: 1, x: 0 }}
+              className="font-mono text-[10px] tracking-[0.08em] px-2 py-0.5 border border-[#424754] rounded text-[#c2c6d6] bg-[#282a2d]"
+            >
               MICRO-EXPRESSION: {entry.microExpression}
-            </span>
+            </motion.span>
           )}
           {entry.vocalTension && (
-            <span className="font-mono text-[10px] tracking-[0.08em] px-2 py-0.5 border border-[#424754] rounded text-[#c2c6d6]">
+            <motion.span
+              initial={{ opacity: 0, x: -8 }}
+              animate={{ opacity: 1, x: 0 }}
+              transition={{ delay: 0.07 }}
+              className="font-mono text-[10px] tracking-[0.08em] px-2 py-0.5 border border-[#424754] rounded text-[#c2c6d6] bg-[#282a2d]"
+            >
               VOCAL TENSION: {entry.vocalTension}
-            </span>
+            </motion.span>
           )}
         </div>
       )}
+    </motion.div>
+  )
+}
+
+// ── BPM Waveform bars ──────────────────────────────────────────────────────────
+function BpmWave() {
+  return (
+    <div className="flex items-end gap-[2px] h-5">
+      {[1,2,3,4,5,6,7].map((i) => (
+        <div
+          key={i}
+          className={cn('w-[3px] rounded-full bg-[#adc6ff]', `wave-bar-${((i - 1) % 5) + 1}`)}
+          style={{ minHeight: 3 }}
+        />
+      ))}
     </div>
   )
 }
 
-// Confidence ring SVG
-function ConfidenceRing({ value }: { value: number }) {
-  const radius = 45
-  const circumference = 2 * Math.PI * radius
-  const filled = (value / 100) * circumference
-  const offset = circumference - filled
+// ── Radar overlay ─────────────────────────────────────────────────────────────
+function RadarPing({ active }: { active: boolean }) {
+  if (!active) return null
+  return (
+    <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
+      <motion.div
+        className="w-16 h-16 rounded-full border border-[#adc6ff]/60"
+        initial={{ scale: 0.3, opacity: 0.8 }}
+        animate={{ scale: 2.5, opacity: 0 }}
+        transition={{ duration: 1.8, repeat: Infinity, ease: 'easeOut', repeatDelay: 0.4 }}
+      />
+    </div>
+  )
+}
+
+// ── Camera feed card ──────────────────────────────────────────────────────────
+function CameraFeed({
+  src, label, dot, showBpmOverlay, bpm, bodyTemp, showAudioBars, isMain
+}: {
+  src: string
+  label: string
+  dot: string
+  showBpmOverlay?: boolean
+  bpm?: number
+  bodyTemp?: number
+  showAudioBars?: boolean
+  isMain?: boolean
+}) {
+  const [hovered, setHovered] = useState(false)
+  const [ping, setPing] = useState(false)
+
+  useEffect(() => {
+    if (!isMain) return
+    const t = setInterval(() => setPing((p) => !p), 3000)
+    return () => clearInterval(t)
+  }, [isMain])
 
   return (
-    <div className="relative w-24 h-24 flex items-center justify-center">
-      <svg className="w-full h-full -rotate-90" viewBox="0 0 100 100">
-        <circle cx="50" cy="50" r={radius} fill="none" stroke="#2d333d" strokeWidth="8" />
-        <circle
-          cx="50"
-          cy="50"
-          r={radius}
-          fill="none"
-          stroke="#adc6ff"
-          strokeWidth="8"
-          strokeDasharray={`${circumference}`}
-          strokeDashoffset={offset}
-          strokeLinecap="round"
-          className="transition-all duration-1000"
-        />
-      </svg>
-      <span
-        className="material-symbols-outlined absolute text-[#adc6ff] text-[28px]"
-        style={{ fontVariationSettings: "'FILL' 0" }}
-      >
-        psychology
-      </span>
-    </div>
+    <motion.div
+      className={cn(
+        'relative bg-[#111316] border border-[#424754] rounded overflow-hidden aspect-video cursor-pointer',
+        isMain && 'glow-blue'
+      )}
+      style={isMain && hovered ? { boxShadow: '0 0 24px rgba(173,198,255,0.35), 0 0 48px rgba(173,198,255,0.1)' } : undefined}
+      whileHover={{ scale: 1.015 }}
+      transition={{ duration: 0.2 }}
+      onHoverStart={() => setHovered(true)}
+      onHoverEnd={() => setHovered(false)}
+    >
+      {/* Feed image */}
+      <img
+        src={src}
+        alt={label}
+        className={cn(
+          'w-full h-full object-cover crt-flicker',
+          !isMain && 'grayscale opacity-60'
+        )}
+        style={isMain ? { filter: 'brightness(0.88) contrast(1.05)' } : undefined}
+      />
+
+      {/* Scanline sweep */}
+      <div className="scanline" style={{ animationDuration: isMain ? '2.8s' : '4s', animationDelay: isMain ? '0s' : '1.4s' }} />
+
+      {/* CRT vignette overlay */}
+      <div
+        className="absolute inset-0 pointer-events-none"
+        style={{
+          background: 'radial-gradient(ellipse at center, transparent 55%, rgba(0,0,0,0.65) 100%)',
+        }}
+      />
+
+      {/* Neon border on hover */}
+      <motion.div
+        className="absolute inset-0 pointer-events-none rounded border-2"
+        animate={{ borderColor: hovered ? 'rgba(173,198,255,0.5)' : 'rgba(173,198,255,0.12)' }}
+        transition={{ duration: 0.3 }}
+      />
+
+      {/* Radar ping for main cam */}
+      <RadarPing active={ping} />
+
+      {/* Label chip */}
+      <div className="absolute top-2 left-2 flex items-center gap-1.5 bg-[#111316]/80 backdrop-blur-sm px-2 py-1 border border-[#424754] rounded">
+        <span className="w-1.5 h-1.5 rounded-full iris-pulse" style={{ backgroundColor: dot }} />
+        <span className="font-mono text-[10px] tracking-[0.1em] uppercase">{label}</span>
+      </div>
+
+      {/* BPM / Temp overlay */}
+      {showBpmOverlay && bpm !== undefined && bodyTemp !== undefined && (
+        <motion.div
+          className="absolute bottom-2 left-2 font-mono text-[11px] text-[#adc6ff] bg-[#111316]/80 px-2 py-1 rounded border border-[#adc6ff]/20 flex items-center gap-2"
+          animate={{ opacity: [1, 0.7, 1] }}
+          transition={{ duration: 2, repeat: Infinity }}
+        >
+          <BpmWave />
+          <span>BPM: {bpm} | TEMP: {bodyTemp.toFixed(1)}°C</span>
+        </motion.div>
+      )}
+
+      {/* Audio waveform for INTV */}
+      {showAudioBars && (
+        <div className="absolute bottom-2 right-2 flex gap-0.5 items-end">
+          {[1,2,3,4,5].map((i) => (
+            <div
+              key={i}
+              className={cn('w-1 rounded-t-sm bg-[#c4c6ce]', `wave-bar-${i}`)}
+              style={{ minHeight: 3 }}
+            />
+          ))}
+        </div>
+      )}
+
+      {/* REC badge for main */}
+      {isMain && (
+        <div className="absolute top-2 right-2 flex items-center gap-1 bg-[#ffb4ab]/15 border border-[#ffb4ab]/30 rounded px-1.5 py-0.5">
+          <span className="w-1.5 h-1.5 rounded-full bg-[#ffb4ab] iris-pulse" />
+          <span className="font-mono text-[9px] text-[#ffb4ab] tracking-wider">REC</span>
+        </div>
+      )}
+    </motion.div>
   )
 }
 
+// ── Main export ───────────────────────────────────────────────────────────────
 export function LiveStream() {
   const { state } = useIRIS()
+  const prevTranscript = useRef(state.transcript)
+  const newestId = state.transcript[0]?.id
 
   return (
     <div className="flex flex-col md:flex-row h-full w-full overflow-hidden">
-      {/* Left pane: video feeds */}
+      {/* ── Left: video feeds ─────────────────────────────── */}
       <section className="flex-1 flex flex-col border-r border-[#424754] bg-[#0c0e11] min-w-0">
         {/* Feed header */}
-        <div className="px-5 py-3 border-b border-[#424754] flex items-center justify-between bg-[#1e2023]/50">
+        <motion.div
+          className="px-5 py-3 border-b border-[#424754] flex items-center justify-between bg-[#1e2023]/50"
+          initial={{ opacity: 0, y: -8 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.5 }}
+        >
           <div className="flex items-center gap-2">
-            <span className="material-symbols-outlined text-[#ffb95f] text-[20px]">videocam</span>
-            <h2 className="font-semibold text-[14px] text-[#e2e2e6] tracking-wide">ACTIVE FEED // ROOM 4B</h2>
+            <motion.span
+              className="material-symbols-outlined text-[#ffb95f] text-[20px]"
+              animate={{ rotate: [0, 5, -5, 0] }}
+              transition={{ duration: 3, repeat: Infinity, ease: 'easeInOut' }}
+            >
+              videocam
+            </motion.span>
+            <h2 className="font-semibold text-[14px] text-[#e2e2e6] tracking-wide glitch">
+              ACTIVE FEED // ROOM 4B
+            </h2>
           </div>
           <div className="flex items-center gap-2">
             <span className="font-mono text-[11px] tracking-[0.08em] text-[#8c909f]">
@@ -146,82 +285,96 @@ export function LiveStream() {
             </span>
             <span className="w-2 h-2 rounded-full bg-[#ffb4ab] iris-pulse" />
           </div>
-        </div>
+        </motion.div>
 
         {/* Video grid */}
         <div className="flex-1 p-4 grid grid-cols-2 gap-4 overflow-y-auto">
-          {/* SUBJ-01 feed */}
-          <div className="relative bg-[#111316] border border-[#424754] rounded overflow-hidden aspect-video glow-blue">
-            <img
-              src="https://lh3.googleusercontent.com/aida-public/AB6AXuB7PGgcy-3uY8QRRSAfgH7hDwyo6nh7idwQCmR6KKpyWjlowXWKlhG0Ww34B5k2i3EIplxjd-Go-S5XXIN9TipBZW25vlJ9CzsS8zPoy9Ltjf9H4U6qsaLSaTD8CTKBd4O07JOn7-FGVcwhXon8nsvDtpWd0Cxx3ZkJj-tkS5_6GauxwPCt9jmexYvc5L3pPhUeXed4c3AZoCvUhwASBfLhs3PNLmUQprpkhIe3FaV89QBb-LKADRDz"
-              alt="Subject SUBJ-01 Holden — interrogation feed"
-              className="w-full h-full object-cover opacity-85"
-            />
-            <div className="absolute inset-0 border border-[#adc6ff]/30 pointer-events-none" />
-            <div className="absolute top-2 left-2 flex items-center gap-1.5 bg-[#111316]/80 backdrop-blur-sm px-2 py-1 border border-[#424754] rounded">
-              <span className="w-1.5 h-1.5 rounded-full bg-[#adc6ff]" />
-              <span className="font-mono text-[10px] tracking-[0.1em] uppercase">SUBJ-01: HOLDEN</span>
-            </div>
-            <div className="absolute bottom-2 left-2 font-mono text-[11px] text-[#adc6ff] bg-[#111316]/80 px-2 py-1 rounded border border-[#adc6ff]/20">
-              BPM: {state.bpm} | TEMP: {state.bodyTemp.toFixed(1)}°C
-            </div>
-          </div>
+          <CameraFeed
+            src="https://lh3.googleusercontent.com/aida-public/AB6AXuB7PGgcy-3uY8QRRSAfgH7hDwyo6nh7idwQCmR6KKpyWjlowXWKlhG0Ww34B5k2i3EIplxjd-Go-S5XXIN9TipBZW25vlJ9CzsS8zPoy9Ltjf9H4U6qsaLSaTD8CTKBd4O07JOn7-FGVcwhXon8nsvDtpWd0Cxx3ZkJj-tkS5_6GauxwPCt9jmexYvc5L3pPhUeXed4c3AZoCvUhwASBfLhs3PNLmUQprpkhIe3FaV89QBb-LKADRDz"
+            label="SUBJ-01: HOLDEN"
+            dot="#adc6ff"
+            showBpmOverlay
+            bpm={state.bpm}
+            bodyTemp={state.bodyTemp}
+            isMain
+          />
+          <CameraFeed
+            src="https://lh3.googleusercontent.com/aida-public/AB6AXuAUu0WYFlnzhz9Jo9en5B5FPsAjyoqiFRMC_J7Pdw0NpodCAW5bB6u1Ko7KMhG_f6QFPZREGi2NryeP8pR5GiFUhCt3th7bvLgzxA_aYG3Id8h6Z13ZGNju8EMAeiCs2KYN6LHjj2L3Gj_7z1qJJqN1AKRcdLZMpbv-1iCofMDSDzDBrTtegF056FYdBb1XU6YAz7BsGstyC7LsK1yIbUUIjijFsUkkIY4fz6mYPMqNYIEVNDBBlUm1"
+            label="INTV-01: CHEN"
+            dot="#c4c6ce"
+            showAudioBars
+          />
+          <CameraFeed
+            src="https://lh3.googleusercontent.com/aida-public/AB6AXuAMvVTXdFOP_wfw4EIgeRNOO7tPRHFkwK42bqYceny-1OwNY1wG4c9r--hwBGKIYD3_1eKwgUvCSVnqCU7Gl3ThzxhzmsbCbVkGKEqLGECbSIIAj9apETCcoxtPst6hgJjalRZszu1AXSyTK5Vj1Ij5tPdXkdpfXG0AydEBG7EtuNKN27-4ZfGQqGx622JUqn-7xCPC1YOAfaXWCKP8pLZN9-9WDnumutuS3Egp_RanwZSz4ehU2Dzy"
+            label="CAM-OVERVIEW"
+            dot="#8c909f"
+          />
 
-          {/* INTV-01 feed */}
-          <div className="relative bg-[#111316] border border-[#424754] rounded overflow-hidden aspect-video">
-            <img
-              src="https://lh3.googleusercontent.com/aida-public/AB6AXuAUu0WYFlnzhz9Jo9en5B5FPsAjyoqiFRMC_J7Pdw0NpodCAW5bB6u1Ko7KMhG_f6QFPZREGi2NryeP8pR5GiFUhCt3th7bvLgzxA_aYG3Id8h6Z13ZGNju8EMAeiCs2KYN6LHjj2L3Gj_7z1qJJqN1AKRcdLZMpbv-1iCofMDSDzDBrTtegF056FYdBb1XU6YAz7BsGstyC7LsK1yIbUUIjijFsUkkIY4fz6mYPMqNYIEVNDBBlUm1"
-              alt="Interviewer INTV-01 Chen"
-              className="w-full h-full object-cover opacity-60 grayscale"
-            />
-            <div className="absolute top-2 left-2 flex items-center gap-1.5 bg-[#111316]/80 backdrop-blur-sm px-2 py-1 border border-[#424754] rounded">
-              <span className="w-1.5 h-1.5 rounded-full bg-[#c4c6ce]" />
-              <span className="font-mono text-[10px] tracking-[0.1em] uppercase">INTV-01: CHEN</span>
-            </div>
-            <div className="absolute bottom-2 right-2 flex gap-0.5 items-end">
-              {[3, 5, 4, 6, 3].map((h, i) => (
-                <div
-                  key={i}
-                  className="w-1 bg-[#c4c6ce] rounded-t-sm transition-all duration-300"
-                  style={{ height: `${h * 4}px`, opacity: 0.4 + i * 0.1 }}
+          {/* 4th slot: live hex grid + metrics */}
+          <motion.div
+            className="relative bg-[#0c0e11] border border-[#424754] rounded overflow-hidden aspect-video flex items-center justify-center"
+            initial={{ opacity: 0, scale: 0.95 }}
+            animate={{ opacity: 1, scale: 1 }}
+            transition={{ duration: 0.6, delay: 0.4 }}
+          >
+            {/* Animated grid overlay */}
+            <div className="absolute inset-0 grid-bg opacity-60" />
+            {/* Rotating concentric rings */}
+            <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
+              {[40, 60, 80].map((r, i) => (
+                <motion.div
+                  key={r}
+                  className="absolute rounded-full border border-[#adc6ff]/10"
+                  style={{ width: r * 2, height: r * 2 }}
+                  animate={{ rotate: i % 2 === 0 ? 360 : -360 }}
+                  transition={{ duration: 8 + i * 4, repeat: Infinity, ease: 'linear' }}
                 />
               ))}
+              <motion.div
+                className="w-4 h-4 rounded-full border-2 border-[#adc6ff]/60"
+                animate={{ scale: [1, 1.3, 1] }}
+                transition={{ duration: 2, repeat: Infinity }}
+                style={{ boxShadow: '0 0 12px rgba(173,198,255,0.4)' }}
+              />
             </div>
-          </div>
-
-          {/* CAM-OVERVIEW */}
-          <div className="relative bg-[#111316] border border-[#424754] rounded overflow-hidden aspect-video">
-            <img
-              src="https://lh3.googleusercontent.com/aida-public/AB6AXuAMvVTXdFOP_wfw4EIgeRNOO7tPRHFkwK42bqYceny-1OwNY1wG4c9r--hwBGKIYD3_1eKwgUvCSVnqCU7Gl3ThzxhzmsbCbVkGKEqLGECbSIIAj9apETCcoxtPst6hgJjalRZszu1AXSyTK5Vj1Ij5tPdXkdpfXG0AydEBG7EtuNKN27-4ZfGQqGx622JUqn-7xCPC1YOAfaXWCKP8pLZN9-9WDnumutuS3Egp_RanwZSz4ehU2Dzy"
-              alt="CAM-OVERVIEW — wide angle room surveillance"
-              className="w-full h-full object-cover opacity-60 grayscale"
-            />
+            <div className="relative z-10 text-center space-y-1 px-3">
+              <div className="font-mono text-[9px] tracking-[0.15em] uppercase text-[#8c909f]">SIGNAL ANALYSIS</div>
+              <div className="font-mono text-[20px] font-bold text-[#adc6ff] lr-pulse">
+                <AnimatedNumber value={state.globalConfidence} decimals={0} suffix="%" />
+              </div>
+              <div className="font-mono text-[9px] text-[#8c909f]">CONFIDENCE</div>
+            </div>
             <div className="absolute top-2 left-2 flex items-center gap-1.5 bg-[#111316]/80 backdrop-blur-sm px-2 py-1 border border-[#424754] rounded">
-              <span className="w-1.5 h-1.5 rounded-full bg-[#8c909f]" />
-              <span className="font-mono text-[10px] tracking-[0.1em] uppercase">CAM-OVERVIEW</span>
+              <span className="w-1.5 h-1.5 rounded-full bg-[#ffb95f] iris-pulse" />
+              <span className="font-mono text-[10px] tracking-[0.1em] uppercase">ANALYTICS</span>
             </div>
-          </div>
+          </motion.div>
         </div>
       </section>
 
-      {/* Right pane: behavioral inference */}
+      {/* ── Right: Behavioral Inference ───────────────────── */}
       <section className="w-full md:w-[400px] lg:w-[460px] flex flex-col bg-[#1e2023] shrink-0 h-full overflow-hidden">
-        {/* Analysis header */}
-        <div className="px-5 py-4 border-b border-[#424754] bg-[#282a2d]">
+        {/* Analysis header with 3D globe */}
+        <motion.div
+          className="px-5 py-4 border-b border-[#424754] bg-[#282a2d]"
+          initial={{ opacity: 0, x: 20 }}
+          animate={{ opacity: 1, x: 0 }}
+          transition={{ duration: 0.5 }}
+        >
           <h2 className="font-semibold text-[15px] text-[#e2e2e6] mb-4 tracking-wide">BEHAVIORAL INFERENCE</h2>
           <div className="flex items-center justify-between">
             <div>
               <div className="font-mono text-[10px] tracking-[0.1em] uppercase text-[#8c909f] mb-1">
                 GLOBAL CONFIDENCE
               </div>
-              <div className="font-bold text-[36px] leading-none text-[#ffb95f]">
-                {Math.round(state.globalConfidence)}
-                <span className="text-[20px]">%</span>
+              <div className="font-bold text-[36px] leading-none text-[#ffb95f] lr-pulse tabular-nums">
+                <AnimatedNumber value={state.globalConfidence} decimals={0} suffix="%" />
               </div>
             </div>
-            <ConfidenceRing value={state.globalConfidence} />
+            {/* 3D Neural Globe replacing flat SVG ring */}
+            <NeuralGlobe confidence={state.globalConfidence} size={100} />
           </div>
-        </div>
+        </motion.div>
 
         {/* Live transcript */}
         <div className="flex-1 flex flex-col overflow-hidden">
@@ -229,16 +382,26 @@ export function LiveStream() {
             <span className="font-mono text-[10px] tracking-[0.1em] uppercase text-[#8c909f]">
               TRANSCRIPT &amp; ANOMALIES
             </span>
-            <span className="font-mono text-[11px] text-[#adc6ff] flex items-center gap-1">
+            <motion.span
+              className="font-mono text-[11px] text-[#adc6ff] flex items-center gap-1"
+              animate={{ opacity: [1, 0.5, 1] }}
+              transition={{ duration: 1.4, repeat: Infinity }}
+            >
               <span className="material-symbols-outlined text-[14px]">sync</span>
               LIVE
-            </span>
+            </motion.span>
           </div>
 
           <div className="flex-1 overflow-y-auto p-3 space-y-2">
-            {state.transcript.map((entry) => (
-              <TranscriptCard key={entry.id} entry={entry} />
-            ))}
+            <AnimatePresence initial={false} mode="popLayout">
+              {state.transcript.map((entry, i) => (
+                <TranscriptCard
+                  key={entry.id}
+                  entry={entry}
+                  isNew={i === 0 && entry.id === newestId}
+                />
+              ))}
+            </AnimatePresence>
           </div>
 
           {/* Custom marker input */}
@@ -248,9 +411,13 @@ export function LiveStream() {
               placeholder="Add custom marker or note..."
               className="flex-1 bg-[#1a1c1f] border border-[#424754] rounded px-3 py-1.5 text-[13px] font-mono text-[#e2e2e6] placeholder-[#8c909f] focus:border-[#adc6ff] focus:outline-none transition-colors"
             />
-            <button className="p-1.5 text-[#adc6ff] hover:bg-[#adc6ff]/10 rounded transition-colors">
+            <motion.button
+              whileHover={{ scale: 1.1 }}
+              whileTap={{ scale: 0.9 }}
+              className="p-1.5 text-[#adc6ff] hover:bg-[#adc6ff]/10 rounded transition-colors"
+            >
               <span className="material-symbols-outlined text-[18px]">send</span>
-            </button>
+            </motion.button>
           </div>
         </div>
       </section>

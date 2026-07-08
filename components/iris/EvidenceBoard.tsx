@@ -1,101 +1,217 @@
 'use client'
 
+import { useRef } from 'react'
+import { motion, useInView } from 'framer-motion'
 import { useIRIS } from '@/lib/iris-context'
 import { IngestionLog, LogLevel } from '@/lib/iris-simulation'
 import { cn } from '@/lib/utils'
+import { AnimatedNumber } from './AnimatedNumber'
 
+// ── Log level badge ──────────────────────────────────────────────────────────
 function LogLevelBadge({ level }: { level: LogLevel }) {
   const colors: Record<LogLevel, string> = {
-    INFO: 'text-[#adc6ff]',
-    WARN: 'text-[#ffb95f]',
+    INFO:  'text-[#adc6ff]',
+    WARN:  'text-[#ffb95f]',
     TRACE: 'text-[#8c909f]',
     ERROR: 'text-[#ffb4ab]',
   }
-  return <span className={cn('font-mono text-[10px] tracking-[0.05em] shrink-0', colors[level])}>{level}</span>
+  return (
+    <span className={cn('font-mono text-[10px] tracking-[0.05em] shrink-0', colors[level])}>
+      {level}
+    </span>
+  )
 }
 
-function BeliefBar({ value, color = '#adc6ff' }: { value: number; color?: string }) {
+// ── Animated belief bar ──────────────────────────────────────────────────────
+function BeliefBar({ value, color = '#adc6ff', delay = 0 }: { value: number; color?: string; delay?: number }) {
+  const ref = useRef<HTMLDivElement>(null)
+  const inView = useInView(ref, { once: false })
+
   return (
-    <div className="w-full h-1.5 bg-[#282a2d] rounded-full overflow-hidden mt-2">
-      <div
-        className="h-full rounded-full transition-all duration-700"
-        style={{ width: `${Math.min(100, value)}%`, backgroundColor: color }}
+    <div ref={ref} className="w-full h-1.5 bg-[#282a2d] rounded-full overflow-hidden mt-2">
+      <motion.div
+        className="h-full rounded-full"
+        initial={{ width: '0%' }}
+        animate={{ width: inView ? `${Math.min(100, value)}%` : '0%' }}
+        transition={{ duration: 0.8, ease: [0.34, 1.56, 0.64, 1], delay }}
+        style={{ backgroundColor: color, boxShadow: `0 0 6px ${color}55` }}
       />
     </div>
   )
 }
 
+// ── Floating particles ──────────────────────────────────────────────────────
+function ParticleField() {
+  const particles = Array.from({ length: 28 }, (_, i) => ({
+    id: i,
+    x: Math.random() * 100,
+    y: Math.random() * 100,
+    size: 1 + Math.random() * 2,
+    duration: 2 + Math.random() * 3,
+    delay: Math.random() * 3,
+  }))
+
+  return (
+    <div className="absolute inset-0 overflow-hidden pointer-events-none">
+      {particles.map((p) => (
+        <motion.div
+          key={p.id}
+          className="absolute rounded-full bg-[#adc6ff]"
+          style={{ left: `${p.x}%`, top: `${p.y}%`, width: p.size, height: p.size }}
+          animate={{ opacity: [0.08, 0.6, 0.08], scale: [1, 1.5, 1] }}
+          transition={{ duration: p.duration, repeat: Infinity, delay: p.delay, ease: 'easeInOut' }}
+        />
+      ))}
+    </div>
+  )
+}
+
+// ── Bayesian bar with animated glow fill ────────────────────────────────────
+function BayesianBar({ progress }: { progress: number }) {
+  return (
+    <div className="border border-[#424754] rounded p-3 bg-[#1e2023] relative overflow-hidden">
+      <div className="flex justify-between items-center mb-2">
+        <span className="font-mono text-[9px] tracking-[0.1em] uppercase text-[#8c909f]">
+          BAYESIAN INFERENCE ALIGNMENT
+        </span>
+        <motion.span
+          className="font-mono text-[11px] text-[#adc6ff]"
+          animate={{ opacity: [1, 0.4, 1] }}
+          transition={{ duration: 1.2, repeat: Infinity }}
+        >
+          CALCULATING...
+        </motion.span>
+      </div>
+      <div className="w-full h-2 bg-[#333538] rounded-full overflow-hidden relative">
+        <motion.div
+          className="h-full rounded-full"
+          animate={{ width: `${progress}%` }}
+          transition={{ duration: 0.9, ease: 'easeOut' }}
+          style={{
+            backgroundColor: '#adc6ff',
+            boxShadow: '0 0 12px #adc6ff, 0 0 4px #adc6ff',
+          }}
+        />
+        {/* trailing shimmer */}
+        <motion.div
+          className="absolute top-0 h-full w-8 rounded-full"
+          animate={{ left: [`${progress - 6}%`, `${progress}%`] }}
+          transition={{ duration: 0.9, ease: 'easeOut' }}
+          style={{
+            background: 'linear-gradient(90deg, transparent, rgba(173,198,255,0.7), transparent)',
+          }}
+        />
+      </div>
+    </div>
+  )
+}
+
+// ── Main component ───────────────────────────────────────────────────────────
 export function EvidenceBoard() {
   const { state } = useIRIS()
   const candidate = state.participants.find((p) => p.isCandidate)!
   const alternatives = state.participants.filter((p) => !p.isCandidate)
 
-  // Bar chart data for belief distribution (simulated prior→posterior)
   const barData = [0.04, 0.08, 0.14, candidate.confidence / 100, 0.07, 0.03]
 
   return (
-    <div className="flex-1 overflow-y-auto p-6 grid-bg">
+    <div className="flex-1 overflow-y-auto p-6 grid-bg relative">
+      <ParticleField />
+
       {/* Page header */}
-      <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-4 mb-6">
+      <motion.div
+        className="flex flex-col lg:flex-row lg:items-end justify-between gap-4 mb-6 relative z-10"
+        initial={{ opacity: 0, y: -12 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.5 }}
+      >
         <div>
-          <h1 className="text-[28px] font-bold text-[#e2e2e6] tracking-tight leading-none mb-1">
+          <h1 className="text-[28px] font-bold text-[#e2e2e6] tracking-tight leading-none mb-1 glitch">
             Evidence Board Matrix
           </h1>
           <p className="text-[13px] text-[#8c909f]">Real-time Bayesian inference and entity resolution cluster.</p>
         </div>
         <div className="flex gap-3">
-          <div className="bg-[#1e2023]/80 backdrop-blur-sm border border-[#424754] px-3 py-2 rounded flex flex-col items-end">
-            <span className="font-mono text-[9px] tracking-[0.1em] uppercase text-[#8c909f] mb-0.5">
-              GLOBAL ENTROPY
-            </span>
-            <span className="font-mono text-[13px] text-[#ffb95f]">{state.globalEntropy.toFixed(3)} nats ▼</span>
-          </div>
-          <div className="bg-[#1e2023]/80 backdrop-blur-sm border border-[#424754] px-3 py-2 rounded flex flex-col items-end">
-            <span className="font-mono text-[9px] tracking-[0.1em] uppercase text-[#8c909f] mb-0.5">
-              RESOLUTION CONFIDENCE
-            </span>
-            <span className="font-mono text-[13px] text-[#adc6ff]" style={{ textShadow: '0 0 8px rgba(173,198,255,0.4)' }}>
-              {state.resolutionConfidence.toFixed(1)}%
-            </span>
-          </div>
+          {[
+            { label: 'GLOBAL ENTROPY', value: state.globalEntropy, decimals: 3, suffix: ' nats ▼', color: '#ffb95f' },
+            { label: 'RESOLUTION CONFIDENCE', value: state.resolutionConfidence, decimals: 1, suffix: '%', color: '#adc6ff' },
+          ].map(({ label, value, decimals, suffix, color }) => (
+            <motion.div
+              key={label}
+              className="bg-[#1e2023]/80 backdrop-blur-sm border border-[#424754] px-3 py-2 rounded flex flex-col items-end hover:border-[#adc6ff]/30 transition-colors"
+              whileHover={{ scale: 1.02, y: -1 }}
+            >
+              <span className="font-mono text-[9px] tracking-[0.1em] uppercase text-[#8c909f] mb-0.5">{label}</span>
+              <span className="font-mono text-[13px]" style={{ color, textShadow: `0 0 8px ${color}55` }}>
+                <AnimatedNumber value={value} decimals={decimals} suffix={suffix} />
+              </span>
+            </motion.div>
+          ))}
         </div>
-      </div>
+      </motion.div>
 
       {/* Bento grid */}
-      <div className="grid grid-cols-12 gap-4">
+      <div className="grid grid-cols-12 gap-4 relative z-10">
         {/* Confirmed candidate — 8 cols */}
-        <div className="col-span-12 lg:col-span-8 bg-[#282a2d] border border-[#adc6ff] rounded-lg overflow-hidden glow-blue-strong">
+        <motion.div
+          className="col-span-12 lg:col-span-8 bg-[#282a2d] border border-[#adc6ff] rounded-lg overflow-hidden glow-blue-strong relative"
+          initial={{ opacity: 0, scale: 0.97 }}
+          animate={{ opacity: 1, scale: 1 }}
+          transition={{ duration: 0.55, ease: [0.34, 1.56, 0.64, 1] }}
+          whileHover={{ boxShadow: '0 0 24px rgba(173,198,255,0.3), 0 0 48px rgba(173,198,255,0.1)' }}
+        >
+          {/* Holographic shimmer */}
+          <div className="absolute inset-0 holo pointer-events-none rounded-lg" />
+
           <div className="px-4 py-3 border-b border-[#adc6ff]/30 bg-[#adc6ff]/5 flex items-center justify-between">
             <div className="flex items-center gap-2">
-              <span
+              <motion.span
                 className="material-symbols-outlined text-[#adc6ff] text-[22px]"
                 style={{ fontVariationSettings: "'FILL' 1" }}
+                animate={{ rotate: [0, 5, -5, 0] }}
+                transition={{ duration: 4, repeat: Infinity, ease: 'easeInOut' }}
               >
                 verified_user
-              </span>
-              <span
-                className="font-mono text-[11px] tracking-[0.12em] uppercase text-[#adc6ff]"
-                style={{ textShadow: '0 0 8px rgba(173,198,255,0.4)' }}
-              >
+              </motion.span>
+              <span className="font-mono text-[11px] tracking-[0.12em] uppercase text-[#adc6ff]"
+                style={{ textShadow: '0 0 8px rgba(173,198,255,0.4)' }}>
                 CONFIRMED CANDIDATE
               </span>
             </div>
-            <span className="font-mono text-[12px] text-[#adc6ff] bg-[#adc6ff]/10 px-2 py-0.5 rounded border border-[#adc6ff]/20">
+            <motion.span
+              className="font-mono text-[12px] text-[#adc6ff] bg-[#adc6ff]/10 px-2 py-0.5 rounded border border-[#adc6ff]/20"
+              animate={{ boxShadow: ['0 0 0px transparent', '0 0 8px rgba(173,198,255,0.3)', '0 0 0px transparent'] }}
+              transition={{ duration: 2, repeat: Infinity }}
+            >
               ID: {candidate.id}
-            </span>
+            </motion.span>
           </div>
 
-          <div className="p-5 flex flex-col sm:flex-row gap-5">
-            {/* Image */}
-            <div className="w-44 h-44 shrink-0 relative rounded border border-[#424754] overflow-hidden">
+          <div className="p-5 flex flex-col sm:flex-row gap-5 relative z-10">
+            {/* Image with 3D tilt */}
+            <motion.div
+              className="w-44 h-44 shrink-0 relative rounded border border-[#424754] overflow-hidden"
+              whileHover={{ rotateY: 8, rotateX: -4, scale: 1.03 }}
+              transition={{ duration: 0.3 }}
+              style={{ transformStyle: 'preserve-3d', perspective: 800 }}
+            >
               <img
                 src="https://lh3.googleusercontent.com/aida-public/AB6AXuAmV4ZhR93TkHeB53N_xHfd8r2dEfWs0WJ-AdMjaIfIr2lU-upjVL8t5MHeQvm_CQz2irOo9BpAIjHtFIk-BmuNIrwi6mLDFCDxrRm9rQ83reO8r1GagZaGcJqP2JnvYqeixkbCDb0pxGBoJKyUpo0SKdy-Myi6kag9XnpOb2BIXz0h_BBgqvfxJga0zW2LFbytynOzS-N6spWbfW8LMFwqYVwnHDvSWoje97NJLevlsLTx0X7p-HN4"
                 alt="MacBook Pro candidate device"
                 className="w-full h-full object-cover grayscale opacity-80 mix-blend-luminosity"
               />
               <div className="absolute inset-0 border-4 border-[#adc6ff]/15 pointer-events-none" />
-              <div className="absolute top-2 right-2 w-2.5 h-2.5 bg-[#adc6ff] rounded-full iris-pulse shadow-[0_0_8px_rgba(173,198,255,0.8)]" />
-            </div>
+              <motion.div
+                className="absolute top-2 right-2 w-2.5 h-2.5 bg-[#adc6ff] rounded-full"
+                animate={{ scale: [1, 1.5, 1], opacity: [1, 0.5, 1] }}
+                transition={{ duration: 1.5, repeat: Infinity }}
+                style={{ boxShadow: '0 0 8px rgba(173,198,255,0.8)' }}
+              />
+              {/* Corner brackets */}
+              {['top-0 left-0', 'top-0 right-0 rotate-90', 'bottom-0 right-0 rotate-180', 'bottom-0 left-0 -rotate-90'].map((pos, i) => (
+                <div key={i} className={`absolute ${pos} w-5 h-5 border-t-2 border-l-2 border-[#adc6ff]/40 pointer-events-none`} />
+              ))}
+            </motion.div>
 
             {/* Info */}
             <div className="flex-1 flex flex-col justify-between min-w-0">
@@ -107,44 +223,35 @@ export function EvidenceBoard() {
                   MAC: 00:1A:2B:3C:4D:5E | IP: 192.168.1.104
                 </p>
                 <div className="grid grid-cols-2 gap-4 mb-4">
-                  <div className="border-l-2 border-[#adc6ff]/50 pl-3">
+                  <motion.div
+                    className="border-l-2 border-[#adc6ff]/50 pl-3"
+                    whileHover={{ borderLeftColor: '#adc6ff', scale: 1.02 }}
+                  >
                     <div className="font-mono text-[9px] tracking-[0.1em] uppercase text-[#8c909f]">BELIEF SCORE</div>
-                    <div className="font-mono text-[20px] text-[#adc6ff] font-bold">{candidate.confidence.toFixed(1)}%</div>
-                  </div>
+                    <div className="font-mono text-[20px] text-[#adc6ff] font-bold lr-pulse tabular-nums">
+                      <AnimatedNumber value={candidate.confidence} decimals={1} suffix="%" />
+                    </div>
+                  </motion.div>
                   <div className="border-l-2 border-[#424754] pl-3">
                     <div className="font-mono text-[9px] tracking-[0.1em] uppercase text-[#8c909f]">LAST SEEN</div>
                     <div className="font-mono text-[15px] text-[#e2e2e6]">{candidate.lastSeen}</div>
                   </div>
                 </div>
               </div>
-
-              {/* Bayesian alignment bar */}
-              <div className="border border-[#424754] rounded p-3 bg-[#1e2023]">
-                <div className="flex justify-between items-center mb-2">
-                  <span className="font-mono text-[9px] tracking-[0.1em] uppercase text-[#8c909f]">
-                    BAYESIAN INFERENCE ALIGNMENT
-                  </span>
-                  <span className="font-mono text-[11px] text-[#adc6ff] iris-pulse">CALCULATING...</span>
-                </div>
-                <div className="w-full h-2 bg-[#333538] rounded-full overflow-hidden">
-                  <div
-                    className="h-full rounded-full transition-all duration-700"
-                    style={{
-                      width: `${state.bayesianProgress}%`,
-                      backgroundColor: '#adc6ff',
-                      boxShadow: '0 0 10px #adc6ff',
-                    }}
-                  />
-                </div>
-              </div>
+              <BayesianBar progress={state.bayesianProgress} />
             </div>
           </div>
-        </div>
+        </motion.div>
 
         {/* Right column — 4 cols */}
         <div className="col-span-12 lg:col-span-4 flex flex-col gap-4">
           {/* Belief distribution chart */}
-          <div className="bg-[#1e2023] border border-[#424754] rounded-lg p-4 flex flex-col">
+          <motion.div
+            className="bg-[#1e2023] border border-[#424754] rounded-lg p-4 flex flex-col"
+            initial={{ opacity: 0, x: 20 }}
+            animate={{ opacity: 1, x: 0 }}
+            transition={{ duration: 0.5, delay: 0.2 }}
+          >
             <h4 className="font-mono text-[9px] tracking-[0.1em] uppercase text-[#8c909f] border-b border-[#424754]/50 pb-2 mb-3">
               BELIEF DISTRIBUTION
             </h4>
@@ -153,10 +260,12 @@ export function EvidenceBoard() {
                 const isMain = i === 3
                 return (
                   <div key={i} className="flex-1 relative flex items-end justify-center">
-                    <div
-                      className="w-full rounded-t-sm transition-all duration-700"
+                    <motion.div
+                      className="w-full rounded-t-sm"
+                      initial={{ height: 0 }}
+                      animate={{ height: `${v * 100}%` }}
+                      transition={{ duration: 0.9, ease: [0.34, 1.56, 0.64, 1], delay: i * 0.07 }}
                       style={{
-                        height: `${v * 100}%`,
                         backgroundColor: isMain ? '#adc6ff' : '#464950',
                         boxShadow: isMain ? '0 0 8px rgba(173,198,255,0.4)' : undefined,
                       }}
@@ -174,22 +283,40 @@ export function EvidenceBoard() {
               <span>Prior</span>
               <span>Posterior</span>
             </div>
-          </div>
+          </motion.div>
 
           {/* Real-time ingestion log */}
-          <div className="bg-[#1e2023] border border-[#424754] rounded-lg p-4 flex-1">
-            <h4 className="font-mono text-[9px] tracking-[0.1em] uppercase text-[#8c909f] border-b border-[#424754]/50 pb-2 mb-2">
+          <motion.div
+            className="bg-[#1e2023] border border-[#424754] rounded-lg p-4 flex-1"
+            initial={{ opacity: 0, x: 20 }}
+            animate={{ opacity: 1, x: 0 }}
+            transition={{ duration: 0.5, delay: 0.3 }}
+          >
+            <h4 className="font-mono text-[9px] tracking-[0.1em] uppercase text-[#8c909f] border-b border-[#424754]/50 pb-2 mb-2 flex items-center gap-1.5">
               REAL-TIME INGESTION
+              <motion.span
+                className="w-1.5 h-1.5 rounded-full bg-[#adc6ff] inline-block ml-1"
+                animate={{ opacity: [1, 0.2, 1] }}
+                transition={{ duration: 1, repeat: Infinity }}
+              />
             </h4>
-            <div className="space-y-1.5 overflow-hidden max-h-36">
-              {state.ingestionLogs.slice(0, 6).map((log) => (
-                <div key={log.id} className="flex items-start gap-2">
-                  <LogLevelBadge level={log.level} />
-                  <span className="font-mono text-[10px] text-[#8c909f] leading-tight line-clamp-1">{log.message}</span>
-                </div>
-              ))}
+            <div className="space-y-1.5 overflow-hidden max-h-40">
+              <motion.div layout className="space-y-1.5">
+                {state.ingestionLogs.slice(0, 6).map((log, i) => (
+                  <motion.div
+                    key={log.id}
+                    className="flex items-start gap-2"
+                    initial={{ opacity: 0, x: -8 }}
+                    animate={{ opacity: 1, x: 0 }}
+                    transition={{ duration: 0.25, delay: i * 0.04 }}
+                  >
+                    <LogLevelBadge level={log.level} />
+                    <span className="font-mono text-[10px] text-[#8c909f] leading-tight line-clamp-1">{log.message}</span>
+                  </motion.div>
+                ))}
+              </motion.div>
             </div>
-          </div>
+          </motion.div>
         </div>
 
         {/* Alternative hypotheses */}
@@ -198,34 +325,49 @@ export function EvidenceBoard() {
             ALTERNATIVE HYPOTHESES
           </h3>
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
-            {alternatives.map((p) => {
+            {alternatives.map((p, i) => {
               const dotColor = p.rejected ? '#8c909f' : p.confidence > 10 ? '#ffb95f' : '#464950'
               return (
-                <div
+                <motion.div
                   key={p.id}
-                  className="bg-[#1a1c1f] border border-[#424754] rounded p-4 flex flex-col hover:bg-[#1e2023] transition-colors"
+                  className="bg-[#1a1c1f] border border-[#424754] rounded p-4 flex flex-col hover:bg-[#1e2023] transition-colors relative overflow-hidden"
+                  initial={{ opacity: 0, y: 16 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ duration: 0.4, delay: i * 0.1 }}
+                  whileHover={{ borderColor: '#424754', scale: 1.01, y: -2 }}
                 >
-                  <div className="flex justify-between items-start mb-2">
-                    <div className="w-2 h-2 rounded-full mt-0.5" style={{ backgroundColor: dotColor }} />
+                  {/* Hover glow */}
+                  <motion.div
+                    className="absolute inset-0 rounded opacity-0"
+                    whileHover={{ opacity: 1 }}
+                    style={{ background: 'radial-gradient(circle at 30% 30%, rgba(173,198,255,0.04), transparent 70%)' }}
+                  />
+                  <div className="flex justify-between items-start mb-2 relative z-10">
+                    <motion.div
+                      className="w-2 h-2 rounded-full mt-0.5"
+                      style={{ backgroundColor: dotColor }}
+                      animate={p.rejected ? {} : { scale: [1, 1.3, 1], opacity: [1, 0.6, 1] }}
+                      transition={{ duration: 2.5, repeat: Infinity, delay: i * 0.3 }}
+                    />
                     <span className="font-mono text-[10px] text-[#8c909f]">ID: {p.id}</span>
                   </div>
-                  <h4 className="font-semibold text-[13px] text-[p.rejected ? '#8c909f' : '#e2e2e6'] mb-1"
+                  <h4 className="font-semibold text-[13px] mb-1 relative z-10"
                     style={{ color: p.rejected ? '#8c909f' : '#e2e2e6' }}>
                     {p.label}
                   </h4>
                   {p.rejected ? (
-                    <p className="font-mono text-[10px] text-[#8c909f] uppercase tracking-[0.06em]">
+                    <p className="font-mono text-[10px] text-[#8c909f] uppercase tracking-[0.06em] relative z-10">
                       REJECTED (p &lt; 0.01)
                     </p>
                   ) : (
-                    <p className="font-mono text-[11px] text-[#8c909f] mb-2">
-                      Confidence: {p.confidence.toFixed(1)}%
+                    <p className="font-mono text-[11px] text-[#8c909f] mb-2 relative z-10">
+                      Confidence: <AnimatedNumber value={p.confidence} decimals={1} suffix="%" />
                     </p>
                   )}
                   {!p.rejected && (
-                    <BeliefBar value={p.confidence} color={p.confidence > 10 ? '#ffb95f' : '#464950'} />
+                    <BeliefBar value={p.confidence} color={p.confidence > 10 ? '#ffb95f' : '#464950'} delay={i * 0.1} />
                   )}
-                </div>
+                </motion.div>
               )
             })}
           </div>

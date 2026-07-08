@@ -1,24 +1,33 @@
 'use client'
 
+import { motion, AnimatePresence } from 'framer-motion'
 import { IRISProvider, useIRIS } from '@/lib/iris-context'
 import { Sidebar } from '@/components/iris/Sidebar'
 import { LiveStream } from '@/components/iris/LiveStream'
 import { EvidenceBoard } from '@/components/iris/EvidenceBoard'
 import { DeductionPath } from '@/components/iris/DeductionPath'
 import { AuditLog } from '@/components/iris/AuditLog'
+import { AnimatedNumber } from '@/components/iris/AnimatedNumber'
 
 const screenLabels: Record<string, string> = {
-  'live-stream': 'Live Stream & Analysis',
+  'live-stream':    'Live Stream & Analysis',
   'evidence-board': 'Evidence Board Matrix',
   'deduction-path': 'Deduction Path Analysis',
-  'audit-log': 'Audit Log',
+  'audit-log':      'Audit Log',
 }
 
 const screenDescriptions: Record<string, string> = {
-  'live-stream': 'Real-time feed monitoring with behavioral inference.',
+  'live-stream':    'Real-time feed monitoring with behavioral inference.',
   'evidence-board': 'Bayesian belief distribution and candidate resolution.',
   'deduction-path': 'Auditable LR signal convergence timeline.',
-  'audit-log': 'Immutable signed record of all resolved interviews.',
+  'audit-log':      'Immutable signed record of all resolved interviews.',
+}
+
+const screenTransition = {
+  initial:  { opacity: 0, y: 10, filter: 'blur(4px)' },
+  animate:  { opacity: 1, y: 0,  filter: 'blur(0px)' },
+  exit:     { opacity: 0, y: -6, filter: 'blur(3px)' },
+  transition: { duration: 0.28, ease: [0.4, 0, 0.2, 1] },
 }
 
 function TopBar() {
@@ -34,32 +43,48 @@ function TopBar() {
           </div>
           <span className="font-semibold text-[14px] text-[#e2e2e6]">IRIS</span>
         </div>
-        <div className="hidden md:flex items-center gap-3">
-          <h1 className="font-semibold text-[15px] text-[#e2e2e6]">
-            {screenLabels[activeScreen]}
-          </h1>
-          <span className="hidden lg:block text-[12px] text-[#8c909f]">
-            {screenDescriptions[activeScreen]}
-          </span>
-        </div>
+        {/* Screen label — slides in on change */}
+        <AnimatePresence mode="wait">
+          <motion.div
+            key={activeScreen}
+            className="hidden md:flex items-center gap-3"
+            initial={{ opacity: 0, x: -8 }}
+            animate={{ opacity: 1, x: 0 }}
+            exit={{ opacity: 0, x: 8 }}
+            transition={{ duration: 0.22 }}
+          >
+            <h1 className="font-semibold text-[15px] text-[#e2e2e6]">
+              {screenLabels[activeScreen]}
+            </h1>
+            <span className="hidden lg:block text-[12px] text-[#8c909f]">
+              {screenDescriptions[activeScreen]}
+            </span>
+          </motion.div>
+        </AnimatePresence>
       </div>
 
       {/* Right metrics */}
       <div className="flex items-center gap-3 md:gap-6">
         {/* Candidate status pill */}
-        <div className="hidden sm:flex items-center gap-2 px-3 py-1 border border-[#adc6ff]/30 rounded bg-[#adc6ff]/5">
-          <span
-            className="w-2 h-2 rounded-full bg-[#adc6ff] iris-pulse"
+        <motion.div
+          className="hidden sm:flex items-center gap-2 px-3 py-1 border border-[#adc6ff]/30 rounded bg-[#adc6ff]/5"
+          animate={{ borderColor: ['rgba(173,198,255,0.3)', 'rgba(173,198,255,0.6)', 'rgba(173,198,255,0.3)'] }}
+          transition={{ duration: 2.5, repeat: Infinity }}
+        >
+          <motion.span
+            className="w-2 h-2 rounded-full bg-[#adc6ff]"
+            animate={{ scale: [1, 1.4, 1], opacity: [1, 0.4, 1] }}
+            transition={{ duration: 1.5, repeat: Infinity }}
             style={{ boxShadow: '0 0 6px rgba(173,198,255,0.5)' }}
           />
           <span className="font-mono text-[11px] text-[#adc6ff]">P-03 ACTIVE / CONFIRMED</span>
-        </div>
+        </motion.div>
 
         {/* Global confidence */}
         <div className="hidden md:flex flex-col items-end">
           <span className="font-mono text-[9px] tracking-[0.1em] uppercase text-[#8c909f]">CONFIDENCE</span>
-          <span className="font-mono text-[14px] font-bold text-[#ffb95f]">
-            {Math.round(state.globalConfidence)}%
+          <span className="font-mono text-[14px] font-bold text-[#ffb95f] tabular-nums lr-pulse">
+            <AnimatedNumber value={state.globalConfidence} decimals={0} suffix="%" />
           </span>
         </div>
 
@@ -67,7 +92,11 @@ function TopBar() {
         <div className="hidden md:flex flex-col items-end">
           <span className="font-mono text-[9px] tracking-[0.1em] uppercase text-[#8c909f]">REC</span>
           <span className="font-mono text-[13px] text-[#ffb4ab] flex items-center gap-1">
-            <span className="w-1.5 h-1.5 rounded-full bg-[#ffb4ab] iris-pulse" />
+            <motion.span
+              className="w-1.5 h-1.5 rounded-full bg-[#ffb4ab]"
+              animate={{ scale: [1, 1.5, 1], opacity: [1, 0.3, 1] }}
+              transition={{ duration: 1.5, repeat: Infinity }}
+            />
             {state.recordingTime}
           </span>
         </div>
@@ -79,22 +108,21 @@ function TopBar() {
 function MobileBottomNav() {
   const { activeScreen, setActiveScreen } = useIRIS()
   const items = [
-    { id: 'live-stream', icon: 'videocam', label: 'Stream' },
-    { id: 'evidence-board', icon: 'grid_view', label: 'Evidence' },
-    { id: 'deduction-path', icon: 'account_tree', label: 'Path' },
-    { id: 'audit-log', icon: 'history', label: 'Audit' },
+    { id: 'live-stream',    icon: 'videocam',    label: 'Stream' },
+    { id: 'evidence-board', icon: 'grid_view',   label: 'Evidence' },
+    { id: 'deduction-path', icon: 'account_tree',label: 'Path' },
+    { id: 'audit-log',      icon: 'history',     label: 'Audit' },
   ]
   return (
     <nav className="md:hidden flex border-t border-[#424754] bg-[#1a1c1f] shrink-0">
       {items.map((item) => {
         const active = activeScreen === item.id
         return (
-          <button
+          <motion.button
             key={item.id}
             onClick={() => setActiveScreen(item.id)}
-            className={`flex-1 flex flex-col items-center gap-1 py-2 transition-colors ${
-              active ? 'text-[#adc6ff]' : 'text-[#8c909f]'
-            }`}
+            className={`flex-1 flex flex-col items-center gap-1 py-2 transition-colors ${active ? 'text-[#adc6ff]' : 'text-[#8c909f]'}`}
+            whileTap={{ scale: 0.92 }}
           >
             <span
               className="material-symbols-outlined text-[22px]"
@@ -103,7 +131,7 @@ function MobileBottomNav() {
               {item.icon}
             </span>
             <span className="font-mono text-[9px] tracking-[0.06em] uppercase">{item.label}</span>
-          </button>
+          </motion.button>
         )
       })}
     </nav>
@@ -118,11 +146,19 @@ function AppContent() {
       <Sidebar />
       <main className="flex-1 flex flex-col min-w-0 overflow-hidden">
         <TopBar />
-        <div className="flex-1 overflow-hidden flex flex-col min-h-0">
-          {activeScreen === 'live-stream' && <LiveStream />}
-          {activeScreen === 'evidence-board' && <EvidenceBoard />}
-          {activeScreen === 'deduction-path' && <DeductionPath />}
-          {activeScreen === 'audit-log' && <AuditLog />}
+        <div className="flex-1 overflow-hidden flex flex-col min-h-0 relative">
+          <AnimatePresence mode="wait">
+            <motion.div
+              key={activeScreen}
+              className="absolute inset-0 flex flex-col"
+              {...screenTransition}
+            >
+              {activeScreen === 'live-stream'    && <LiveStream />}
+              {activeScreen === 'evidence-board' && <EvidenceBoard />}
+              {activeScreen === 'deduction-path' && <DeductionPath />}
+              {activeScreen === 'audit-log'      && <AuditLog />}
+            </motion.div>
+          </AnimatePresence>
         </div>
         <MobileBottomNav />
       </main>
