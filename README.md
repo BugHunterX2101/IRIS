@@ -17,9 +17,6 @@
 > computes a probabilistic **Bayesian belief score** across three evidence tiers,  
 > and identifies the true candidate — surfacing every reason why.
 
----
-
-![IRIS Live Stream](https://hebbkx1anhila5yf.public.blob.vercel-storage.com/screen-dIVOlF5l0em7T4emMEG0KddwSD7d5a.png)
 
 </div>
 
