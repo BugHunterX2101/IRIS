@@ -122,13 +122,10 @@ function TierNode({
   )
 }
 
-// ── LR counter with 3D flip number ──────────────────────────────────────────
+// ── LR counter with animated ring ───────────────────────────────────────────
 function LRCounter({ value }: { value: number }) {
   return (
-    <motion.div
-      className="flex flex-col items-center justify-center py-6 relative"
-      key={Math.floor(value)}
-    >
+    <div className="flex flex-col items-center justify-center py-6 relative">
       {/* Background ring */}
       <svg className="absolute w-32 h-32 -rotate-90 opacity-25" viewBox="0 0 100 100">
         <circle cx="50" cy="50" r="42" fill="none" stroke="#424754" strokeWidth="3" />
@@ -152,7 +149,7 @@ function LRCounter({ value }: { value: number }) {
         +<AnimatedNumber value={value} decimals={1} />
       </motion.span>
       <span className="font-mono text-[11px] text-[#8c909f]">Cumulative LR</span>
-    </motion.div>
+    </div>
   )
 }
 

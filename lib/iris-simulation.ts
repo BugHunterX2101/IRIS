@@ -77,6 +77,11 @@ export interface AmbiguityReport {
 }
 
 export interface IRISState {
+  // Internal counters — kept inside state to avoid StrictMode double-increment
+  _transcriptIndex: number
+  _ingestionIndex: number
+  _entryId: number
+
   // Global metrics
   globalConfidence: number
   globalEntropy: number
@@ -427,6 +432,9 @@ function makeParticipants(): Participant[] {
 export function createInitialState(): IRISState {
   const participants = makeParticipants()
   return {
+    _transcriptIndex: 0,
+    _ingestionIndex: 0,
+    _entryId: 1000,
     globalConfidence: 20,
     globalEntropy: 0.82,
     resolutionConfidence: 20,
@@ -475,12 +483,12 @@ export function createInitialState(): IRISState {
 
 // ─── Tick update (identification engine) ─────────────────────────────────────
 
-let _transcriptIndex = 0
-let _ingestionIndex = 0
-let _entryId = 1000
-
 export function tickUpdate(prev: IRISState, elapsed: number): IRISState {
   const next = { ...prev, elapsedSeconds: elapsed }
+  // Use state-carried counters (safe under React StrictMode double-invocation)
+  let _transcriptIndex = prev._transcriptIndex
+  let _ingestionIndex  = prev._ingestionIndex
+  let _entryId         = prev._entryId
 
   // Recording timer
   next.recordingTime = formatRecordingTime(elapsed)
@@ -602,7 +610,7 @@ export function tickUpdate(prev: IRISState, elapsed: number): IRISState {
       : 'Confidence gap sufficient. No disambiguation required.',
   }
 
-  // ── Resolution note ──────────────────────────────────────────────────────
+  // ── Resolution note ──────────────────────────────────���───────────────────
   if (next.candidateState === 'BOOTSTRAPPING') {
     next.resolutionNote = 'Engine initialising. Collecting participant signals...'
   } else if (next.candidateState === 'MISSING_INFO') {
@@ -636,6 +644,11 @@ export function tickUpdate(prev: IRISState, elapsed: number): IRISState {
       ...prev.ingestionLogs,
     ].slice(0, 8)
   }
+
+  // Write counters back into state
+  next._transcriptIndex = _transcriptIndex
+  next._ingestionIndex  = _ingestionIndex
+  next._entryId         = _entryId
 
   return next
 }

@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import { useIRIS } from '@/lib/iris-context'
 import { AnomalyType, TranscriptEntry } from '@/lib/iris-simulation'
@@ -303,9 +303,16 @@ function CandidateStateBanner() {
 // ── Main export ───────────────────────────────────────────────────────────────
 export function LiveStream() {
   const { state } = useIRIS()
-  const prevTranscript = useRef(state.transcript)
   const newestId = state.transcript[0]?.id
   const topCandidate = state.participants.find((p) => p.isCandidate)
+  const [markerText, setMarkerText] = useState('')
+  const [markers, setMarkers] = useState<string[]>([])
+
+  function submitMarker() {
+    if (!markerText.trim()) return
+    setMarkers((prev) => [markerText.trim(), ...prev].slice(0, 5))
+    setMarkerText('')
+  }
 
   return (
     <div className="flex flex-col md:flex-row h-full w-full overflow-hidden">
@@ -472,19 +479,37 @@ export function LiveStream() {
           </div>
 
           {/* Custom marker input */}
-          <div className="p-3 border-t border-[#424754] flex items-center gap-2">
-            <input
-              type="text"
-              placeholder="Add custom marker or note..."
-              className="flex-1 bg-[#1a1c1f] border border-[#424754] rounded px-3 py-1.5 text-[13px] font-mono text-[#e2e2e6] placeholder-[#8c909f] focus:border-[#adc6ff] focus:outline-none transition-colors"
-            />
-            <motion.button
-              whileHover={{ scale: 1.1 }}
-              whileTap={{ scale: 0.9 }}
-              className="p-1.5 text-[#adc6ff] hover:bg-[#adc6ff]/10 rounded transition-colors"
-            >
-              <span className="material-symbols-outlined text-[18px]">send</span>
-            </motion.button>
+          <div className="p-3 border-t border-[#424754] flex flex-col gap-1.5">
+            {markers.length > 0 && (
+              <div className="flex flex-col gap-1 max-h-16 overflow-y-auto">
+                {markers.map((m, i) => (
+                  <div key={i} className="font-mono text-[10px] text-[#ffb95f] flex items-center gap-1">
+                    <span className="material-symbols-outlined text-[12px]">bookmark</span>
+                    <span className="line-clamp-1">{m}</span>
+                  </div>
+                ))}
+              </div>
+            )}
+            <div className="flex items-center gap-2">
+              <input
+                type="text"
+                placeholder="Add custom marker or note..."
+                value={markerText}
+                onChange={(e) => setMarkerText(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter' && !e.nativeEvent.isComposing && e.keyCode !== 229) submitMarker()
+                }}
+                className="flex-1 bg-[#1a1c1f] border border-[#424754] rounded px-3 py-1.5 text-[13px] font-mono text-[#e2e2e6] placeholder-[#8c909f] focus:border-[#adc6ff] focus:outline-none transition-colors"
+              />
+              <motion.button
+                onClick={submitMarker}
+                whileHover={{ scale: 1.1 }}
+                whileTap={{ scale: 0.9 }}
+                className="p-1.5 text-[#adc6ff] hover:bg-[#adc6ff]/10 rounded transition-colors"
+              >
+                <span className="material-symbols-outlined text-[18px]">send</span>
+              </motion.button>
+            </div>
           </div>
         </div>
       </section>

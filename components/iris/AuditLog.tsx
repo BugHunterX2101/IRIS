@@ -2,7 +2,6 @@
 
 import { useState, useMemo } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
-import { useIRIS } from '@/lib/iris-context'
 import { cn } from '@/lib/utils'
 import { AnimatedNumber } from './AnimatedNumber'
 
@@ -96,10 +95,15 @@ function ConfidenceMini({ value, color }: { value: number; color: string }) {
 }
 
 // ── Cryptographic hash display ───────────────────────────────────────────
-function HashChip() {
-  const hash = Array.from({ length: 6 }, () =>
-    Math.floor(Math.random() * 256).toString(16).padStart(2, '0')
-  ).join(':')
+// Hash is stable per record id — use useMemo keyed on id to avoid re-generating on parent re-render
+function HashChip({ seed }: { seed: string }) {
+  // Derive a deterministic-looking hex string from the seed string
+  const hash = useMemo(() => {
+    let n = 0
+    for (let i = 0; i < seed.length; i++) n = (n * 31 + seed.charCodeAt(i)) >>> 0
+    return Array.from({ length: 6 }, (_, i) => (((n >>> (i * 4)) ^ (i * 0x9e37)) & 0xff)
+      .toString(16).padStart(2, '0')).join(':')
+  }, [seed])
   return (
     <span className="font-mono text-[9px] text-[#424754] hidden xl:block truncate max-w-[80px]" title={hash}>
       {hash}
@@ -291,7 +295,8 @@ export function AuditLog() {
                     <div className="col-span-1">
                       <ConfidenceMini value={record.confidence} color={color} />
                     </div>
-                    <div className="col-span-1 flex justify-end">
+                    <div className="col-span-1 flex justify-end items-center gap-2">
+                      <HashChip seed={record.id} />
                       <motion.button
                         className="text-[#8c909f] hover:text-[#adc6ff] transition-colors"
                         whileHover={{ scale: 1.2, rotate: 5 }}

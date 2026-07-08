@@ -109,8 +109,10 @@ function BayesianBar({ progress }: { progress: number }) {
 // ── Main component ───────────────────────────────────────────────────────────
 export function EvidenceBoard() {
   const { state } = useIRIS()
-  const candidate = state.participants.find((p) => p.isCandidate)!
-  const alternatives = state.participants.filter((p) => !p.isCandidate)
+  // During BOOTSTRAPPING, no participant is flagged yet — fall back to the highest-confidence one
+  const candidate = state.participants.find((p) => p.isCandidate)
+    ?? [...state.participants].sort((a, b) => b.confidence - a.confidence)[0]
+  const alternatives = state.participants.filter((p) => p.id !== candidate.id)
 
   const barData = [0.04, 0.08, 0.14, candidate.confidence / 100, 0.07, 0.03]
 

@@ -1,5 +1,6 @@
 'use client'
 
+import { useMemo } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import { useIRIS } from '@/lib/iris-context'
 import { cn } from '@/lib/utils'
@@ -15,6 +16,18 @@ const navItems = [
 export function Sidebar() {
   const { activeScreen, setActiveScreen, state } = useIRIS()
 
+  // Stable particle positions — computed once, not on every state tick
+  const particles = useMemo(() =>
+    Array.from({ length: 16 }, (_, i) => ({
+      id: i,
+      width: 1 + (i % 2),
+      left: `${(i * 17) % 90 + 5}%`,
+      top:  `${(i * 23) % 90 + 5}%`,
+      duration: 2.5 + i * 0.3,
+      delay: i * 0.2,
+    }))
+  , [])
+
   return (
     <nav
       className="hidden md:flex flex-col h-screen w-64 bg-[#1a1c1f] border-r border-[#424754] z-40 shrink-0 relative overflow-hidden"
@@ -22,18 +35,13 @@ export function Sidebar() {
     >
       {/* Background particles */}
       <div className="absolute inset-0 pointer-events-none overflow-hidden">
-        {Array.from({ length: 16 }, (_, i) => (
+        {particles.map((p) => (
           <motion.div
-            key={i}
+            key={p.id}
             className="absolute rounded-full bg-[#adc6ff]"
-            style={{
-              width: 1 + (i % 2),
-              height: 1 + (i % 2),
-              left: `${(i * 17) % 90 + 5}%`,
-              top: `${(i * 23) % 90 + 5}%`,
-            }}
+            style={{ width: p.width, height: p.width, left: p.left, top: p.top }}
             animate={{ opacity: [0.05, 0.3, 0.05] }}
-            transition={{ duration: 2.5 + i * 0.3, repeat: Infinity, delay: i * 0.2, ease: 'easeInOut' }}
+            transition={{ duration: p.duration, repeat: Infinity, delay: p.delay, ease: 'easeInOut' }}
           />
         ))}
       </div>

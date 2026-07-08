@@ -19,14 +19,15 @@ export function AnimatedNumber({
   suffix = '',
   className = '',
 }: AnimatedNumberProps) {
+  // Initialize display to the prop value so there is never a 0→value flash on mount
   const [display, setDisplay] = useState(value)
   const prevRef = useRef(value)
-  const rafRef = useRef<number | null>(null)
+  const rafRef  = useRef<number | null>(null)
   const startRef = useRef<number | null>(null)
 
   useEffect(() => {
     const from = prevRef.current
-    const to = value
+    const to   = value
     if (from === to) return
 
     if (rafRef.current) cancelAnimationFrame(rafRef.current)
@@ -34,7 +35,7 @@ export function AnimatedNumber({
 
     const animate = (ts: number) => {
       if (!startRef.current) startRef.current = ts
-      const elapsed = ts - startRef.current
+      const elapsed  = ts - startRef.current
       const progress = Math.min(elapsed / duration, 1)
       // ease-out cubic
       const eased = 1 - Math.pow(1 - progress, 3)
@@ -43,6 +44,7 @@ export function AnimatedNumber({
         rafRef.current = requestAnimationFrame(animate)
       } else {
         prevRef.current = to
+        setDisplay(to)
       }
     }
 
