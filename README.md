@@ -348,5 +348,5 @@ Open [http://localhost:3000](http://localhost:3000) — or visit the live deploy
 ---
 
 <div align="center">
-MIT License · Built for the Sherlock Challenge
+MIT License
 </div>
